@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User Testing Machine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --panel: #ffffff;
+    --panel-2: #f4f4f2;
+    --ink: #000000;
+    --muted: rgba(0,0,0,0.5);
+    --faint: rgba(0,0,0,0.06);
+    --line: rgba(0,0,0,0.12);
+    --green: #141414;
+    --orange: #3b5bff;
+    --ok: #141414;
+    --warn: #ffdd00;
+    --radius: 18px;
+    --sans: Manrope, system-ui, sans-serif;
+    --mono: "DM Mono", ui-monospace, monospace;
+    font-family: var(--sans);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); }
+  body {
+    background-image: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--faint) calc(10% - 1px) 10%);
+    background-attachment: fixed;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  .hidden { display: none !important; }
+  .mono { font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: 0.02em; }
+
+  /* ---------- Shared ---------- */
+  .btn {
+    border: 1px solid var(--line); background: transparent; border-radius: 999px;
+    padding: 11px 20px; cursor: pointer; font-weight: 500; letter-spacing: -0.01em; transition: .15s;
+  }
+  .btn:hover { border-color: var(--ink); }
+  .btn.primary { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn.primary:hover { background: #3a3a3a; color: #fff; border-color: #3a3a3a; }
+  .btn.ghost { border-color: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--ink); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  label { font-family: var(--mono); font-size: 12px; color: var(--muted); display: block; margin-bottom: 8px; }
+  input[type=text], input[type=url], textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px;
+    background: var(--panel-2); font-size: 16px;
+  }
+  input::placeholder, textarea::placeholder { color: rgba(0,0,0,0.35); }
+  input:focus, textarea:focus { outline: none; border-color: #000; box-shadow: 0 0 0 3px rgba(0,0,0,0.12); }
+  textarea { resize: vertical; min-height: 64px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
+  .muted { color: var(--muted); }
+  .brand { display: flex; align-items: center; gap: 2px; font-weight: 500; font-size: 18px; letter-spacing: -0.02em; text-transform: lowercase; }
+  .brand .dot { display: none; }
+  .brand::before { content: "."; }
+  .brand { white-space: nowrap; }
+  @media (max-width: 600px) { header .btn.ghost { padding: 8px 10px; font-size: 14px; } }
+
+  /* ---------- Setup ---------- */
+  #setup { max-width: 1100px; margin: 0 auto; padding: 26px 24px 100px; }
+  #setup header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .subhead { display: flex; justify-content: space-between; margin-top: 12px; }
+  .status::before { content: "●"; color: var(--green); margin-right: 8px; }
+  #setup h1 { font-size: clamp(44px, 8vw, 84px); line-height: 1.12; font-weight: 500; letter-spacing: -0.05em; margin: 90px 0 18px; text-transform: lowercase; max-width: 900px; }
+  #setup .lede { font-size: 20px; color: var(--muted); max-width: 620px; margin: 0 0 56px; line-height: 1.6; letter-spacing: -0.01em; }
+  .field { margin-bottom: 22px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  .task-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: start;
+    border-radius: 14px; padding: 16px; margin-bottom: 12px; background: var(--orange); color: #fff; }
+  .task-row input, .task-row textarea { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.22); color: #fff; }
+  .task-row input::placeholder, .task-row textarea::placeholder { color: rgba(255,255,255,0.6); }
+  .task-row input:focus, .task-row textarea:focus { border-color: #fff; }
+  .task-row .btn.ghost { color: rgba(255,255,255,0.7); }
+  .task-row .btn.ghost:hover { color: #fff; }
+  .task-num { font-family: var(--mono); font-size: 13px; padding-top: 14px; }
+  .task-num::before { content: "0"; }
+  .task-row input { margin-bottom: 8px; }
+  .toggles { display: flex; gap: 28px; flex-wrap: wrap; }
+  .toggle { font-family: var(--sans); font-size: 16px; color: var(--ink); display: flex; align-items: center; gap: 10px; cursor: pointer; margin: 0; }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--green); }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+  .share { margin-top: 16px; display: flex; gap: 8px; }
+  .share input { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+  .section-title { font-family: var(--mono); font-size: 13px; color: var(--muted); margin: 34px 0 14px; padding-top: 22px; border-top: 1px solid var(--line); text-transform: lowercase; }
+  .section-title::before { content: "."; }
+
+  /* ---------- Participant intro / done ---------- */
+  .center-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .center-screen .card { max-width: 560px; width: 100%; }
+  .center-screen h2 { margin: 0 0 12px; font-size: 48px; line-height: 1.1; font-weight: 500; letter-spacing: -0.04em; text-transform: lowercase; }
+  .center-screen p { font-size: 17px; line-height: 1.6; }
+  .checklist { list-style: none; padding: 0; margin: 22px 0 26px; }
+  .checklist li { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .checklist li:last-child { border-bottom: none; }
+  .error { color: #d12c0c; font-size: 14px; margin-top: 12px; }
+
+  /* ---------- Session ---------- */
+  #session { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+  .topbar { height: 52px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; border-bottom: 1px solid var(--line); flex-shrink: 0; font-family: var(--mono); font-size: 12px; }
+  .rec { display: inline-flex; align-items: center; gap: 8px; text-transform: lowercase; }
+  .rec .live { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); animation: pulse 1.4s infinite; }
+  .rec.off .live { background: #bbb; animation: none; }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: 0.3 } }
+  .topbar .btn { padding: 7px 14px; font-size: 13px; font-family: var(--sans); }
+  .stage { flex: 1; position: relative; background: #f4f4f2; }
+  .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+
+  .taskpanel { position: absolute; right: 18px; bottom: 18px; width: 350px; background: var(--panel);
+    border-radius: var(--radius); border: 1px solid var(--line); overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.12); }
+  .taskpanel .head { display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 12px; color: var(--muted); cursor: move; user-select: none; text-transform: lowercase; }
+  .taskpanel .body { padding: 18px; }
+  .taskpanel h3 { margin: 0 0 8px; font-size: 22px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.25; }
+  .taskpanel p { margin: 0 0 18px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+  .taskpanel .row { display: flex; gap: 8px; }
+  .taskpanel .row .btn { flex: 1; }
+  .progress { height: 3px; background: var(--line); }
+  .progress > div { height: 100%; background: var(--green); transition: width .3s; }
+  .taskpanel.collapsed .body { display: none; }
+  .think { font-family: var(--mono); font-size: 12px; color: var(--ink); margin-top: 14px; }
+
+  /* ---------- Results ---------- */
+  .results { width: 100%; border-collapse: collapse; font-size: 15px; margin: 18px 0; }
+  .results td { padding: 12px 4px; border-bottom: 1px solid var(--line); }
+  .pill { font-family: var(--mono); font-size: 11px; padding: 4px 10px; border-radius: 99px; }
+  .pill.done { background: var(--green); color: #fff; }
+  .pill.skipped { background: var(--orange); color: #fff; }
+  video.playback { width: 100%; border-radius: 12px; margin-top: 10px; background: #000; border: 1px solid var(--line); }
+
+  /* ---------- Sample results dashboard ---------- */
+  #results { max-width: 1100px; margin: 0 auto; padding: 26px 24px 100px; }
+  #results header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  #results h1 { font-size: clamp(40px, 7vw, 72px); line-height: 1.1; font-weight: 500; letter-spacing: -0.05em; margin: 70px 0 14px; text-transform: lowercase; max-width: 900px; }
+  .sample-tag { display: inline-block; font-family: var(--mono); font-size: 11px; background: var(--warn); color: #000; padding: 4px 10px; border-radius: 99px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 40px 0 0; }
+  .stat { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; background: var(--panel); }
+  .stat .big { font-size: 48px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; margin: 14px 0 8px; }
+  .stat.hi { background: var(--green); border-color: var(--green); color: #fff; }
+  .stat.hi .mono { color: rgba(255,255,255,0.6); }
+  .block { margin-top: 56px; }
+  .block > span.mono { display: block; padding-top: 18px; border-top: 1px solid var(--line); margin-bottom: 18px; }
+  .block > span.mono::before { content: "."; }
+  .trow { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 70px; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .trow .name { font-weight: 500; letter-spacing: -0.01em; }
+  .trow .name small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 4px; }
+  .bar { display: flex; height: 28px; border-radius: 8px; overflow: hidden; background: var(--panel-2); font-family: var(--mono); font-size: 11px; }
+  .bar span { display: flex; align-items: center; padding: 0 10px; white-space: nowrap; overflow: hidden; }
+  .bar .s { background: var(--green); color: #fff; }
+  .bar .k { background: var(--orange); color: #fff; }
+  .trow .time { font-family: var(--mono); font-size: 13px; text-align: right; }
+  .legend { display: flex; gap: 18px; margin-top: 12px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend .ls::before { background: var(--green); } .legend .lk::before { background: var(--orange); }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; }
+  @media (max-width: 800px) { .split { grid-template-columns: 1fr; } .trow { grid-template-columns: 1fr; gap: 8px; } .trow .time { text-align: left; } }
+  .sess { width: 100%; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); margin-bottom: 8px; cursor: pointer; }
+  .sess:hover { border-color: var(--ink); }
+  .sess.active { border-color: #000; box-shadow: 0 0 0 3px rgba(0,0,0,0.12); }
+  .sess b { font-weight: 500; }
+  .sess .dots { grid-column: 1 / -1; display: flex; gap: 4px; margin-top: 6px; }
+  .sess .dots i { width: 18px; height: 6px; border-radius: 3px; background: var(--green); }
+  .sess .dots i.k { background: var(--orange); }
+  .player { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
+  .screen { aspect-ratio: 16 / 9; background: #f4f4f2; position: relative; display: grid; place-items: center; }
+  .mock { width: 78%; height: 74%; background: #fff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); padding: 16px; display: grid; grid-template-rows: 16px 1fr 40px; gap: 12px; }
+  .mock .nav { display: flex; gap: 8px; } .mock .nav i { width: 40px; height: 8px; border-radius: 4px; background: #e6e6e3; } .mock .nav i:first-child { width: 60px; background: #000; }
+  .mock .hero { background: #f4f4f2; border-radius: 8px; }
+  .mock .cta { width: 34%; background: #e6e6e3; border-radius: 99px; }
+  .cursor { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: rgba(59,91,255,0.9); box-shadow: 0 0 0 8px rgba(59,91,255,0.2); left: 62%; top: 40%; transition: left .6s, top .6s; }
+  .mic { position: absolute; left: 14px; bottom: 14px; font-family: var(--mono); font-size: 11px; background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 5px 10px; }
+  .mic::before { content: "●"; color: var(--orange); margin-right: 6px; }
+  .timeline { position: relative; height: 34px; margin: 14px 16px 4px; background: var(--panel-2); border-radius: 8px; display: flex; overflow: hidden; }
+  .timeline div { height: 100%; border-right: 2px solid #fff; display: flex; align-items: center; padding: 0 8px; font-family: var(--mono); font-size: 10px; overflow: hidden; white-space: nowrap; cursor: pointer; }
+  .timeline .s { background: #2a2a2a; color: #fff; } .timeline .k { background: #a9b8ff; }
+  .timeline .head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--orange); left: 0; pointer-events: none; transition: left .4s; }
+  .notes { padding: 6px 16px 16px; }
+  .note { display: grid; grid-template-columns: 56px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.5; cursor: pointer; }
+  .note:last-child { border-bottom: none; }
+  .note .t { font-family: var(--mono); font-size: 12px; color: var(--muted); padding-top: 3px; }
+  .note .tag { font-family: var(--mono); font-size: 10px; padding: 2px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 2px; }
+  .tag.pain { background: var(--orange); color: #fff; } .tag.win { background: var(--green); color: #fff; } .tag.idea { background: var(--warn); }
+  .quotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .quote { border-radius: var(--radius); padding: 22px; font-size: 19px; line-height: 1.45; letter-spacing: -0.02em; }
+  .quote .mono { display: block; margin-top: 16px; color: rgba(0,0,0,0.55); }
+  .quote.o { background: var(--orange); color: #fff; } .quote.o .mono { color: rgba(255,255,255,0.7); } .quote.g { background: var(--green); color: #fff; } .quote.g .mono { color: rgba(255,255,255,0.6); } .quote.n { background: var(--panel-2); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+</head>
+<body>
+
+<!-- ================= SETUP (researcher) ================= -->
+<main id="setup" class="hidden">
+  <header>
+    <div class="brand">user testing machine</div>
+    <div><button class="btn ghost" id="sampleBtn">sample results</button><button class="btn ghost" id="resetBtn" title="Start a new blank study">new study</button></div>
+  </header>
+  <div class="subhead mono"><span>hey, let's test something</span><span class="status">ready to record</span></div>
+
+  <h1>watch real people use what you're building</h1>
+  <p class="lede">Point participants at a page, prototype or Figma file, give them tasks, and record their screen and voice as they think out loud.</p>
+
+  <div class="card">
+    <div class="field">
+      <label for="studyName">Study name</label>
+      <input type="text" id="studyName" placeholder="e.g. Checkout flow — round 1">
+    </div>
+    <div class="field">
+      <label for="studyUrl">What are they testing?</label>
+      <input type="url" id="studyUrl" placeholder="https://… a website, prototype, or Figma link">
+      <div class="hint" id="urlHint">Figma links are turned into an embeddable view automatically. Some websites block being shown inside other pages. If yours shows up blank, use a prototype link or a site you control.</div>
+    </div>
+    <div class="field">
+      <label for="intro">Welcome message (optional)</label>
+      <textarea id="intro" placeholder="Thanks for helping! There are no wrong answers. We're testing the design, not you."></textarea>
+    </div>
+
+    <div class="section-title">tasks</div>
+    <div id="taskList"></div>
+    <button class="btn" id="addTask">+ add task</button>
+
+    <div class="section-title">recording</div>
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="recScreen" checked> Record screen</label>
+      <label class="toggle"><input type="checkbox" id="recMic" checked> Record microphone (think-aloud)</label>
+    </div>
+  </div>
+
+  <div class="actions" style="margin-top:20px">
+    <button class="btn primary" id="previewBtn">try it as a participant</button>
+    <button class="btn" id="shareBtn">get participant link</button>
+  </div>
+  <div class="share hidden" id="shareBox">
+    <input type="text" id="shareUrl" readonly>
+    <button class="btn" id="copyBtn">Copy</button>
+  </div>
+</main>
+
+<!-- ================= INTRO (participant) ================= -->
+<section id="intro-screen" class="center-screen hidden">
+  <div class="card">
+    <div class="brand" style="margin-bottom:18px"><span id="introStudyName">User test</span></div>
+    <h2>welcome</h2>
+    <p class="muted" id="introText"></p>
+    <ul class="checklist" id="introChecklist"></ul>
+    <button class="btn primary" id="startBtn" style="width:100%">start the test</button>
+    <div class="error hidden" id="startError"></div>
+  </div>
+</section>
+
+<!-- ================= SESSION ================= -->
+<section id="session" class="hidden">
+  <div class="topbar">
+    <div class="rec" id="recBadge"><span class="live"></span> <span id="recLabel">Recording</span> · <span id="timer">00:00</span></div>
+    <button class="btn" id="endBtn">end test</button>
+  </div>
+  <div class="stage">
+    <iframe id="frame" allow="fullscreen; clipboard-read; clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <div class="taskpanel" id="taskPanel">
+      <div class="progress"><div id="progressBar" style="width:0%"></div></div>
+      <div class="head" id="panelHead">
+        <span id="taskCounter">Task 1 of 1</span>
+        <button class="btn ghost" id="collapseBtn" style="padding:2px 6px">–</button>
+      </div>
+      <div class="body">
+        <h3 id="taskTitle"></h3>
+        <p id="taskDesc"></p>
+        <div class="row">
+          <button class="btn" id="skipBtn">Skip</button>
+          <button class="btn primary" id="doneBtn">I'm done</button>
+        </div>
+        <div class="think" id="thinkHint">● think out loud as you go</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DONE ================= -->
+<section id="done-screen" class="center-screen hidden">
+  <div class="card">
+    <div class="brand" style="margin-bottom:18px"><span id="doneStudyName">User test</span></div>
+    <h2>thank you</h2>
+    <p class="muted">The test is finished. Download your results below and send them to the researcher.</p>
+    <table class="results" id="resultsTable"></table>
+    <video class="playback hidden" id="playback" controls></video>
+    <div class="actions" style="margin-top:14px">
+      <button class="btn primary hidden" id="dlVideo">download recording</button>
+      <button class="btn" id="dlJson">download results (json)</button>
+    </div>
+    <div class="actions"><button class="btn ghost hidden" id="backToSetup">← Back to study setup</button></div>
+  </div>
+</section>
+
+
+<!-- ================= SAMPLE RESULTS (researcher) ================= -->
+<main id="results" class="hidden">
+  <header>
+    <div class="brand">user testing machine</div>
+    <button class="btn ghost" id="resBack">← back to setup</button>
+  </header>
+  <div class="subhead mono"><span>checkout flow, round 1</span><span class="status">8 sessions collected</span></div>
+  <h1>most people found pricing, but checkout lost a third of them</h1>
+  <span class="sample-tag">sample data: this is what your results could look like</span>
+
+  <div class="stats" id="resStats"></div>
+
+  <div class="block">
+    <span class="mono">task success</span>
+    <div id="resTasks"></div>
+    <div class="legend mono"><span class="ls">completed</span><span class="lk">skipped</span></div>
+  </div>
+
+  <div class="block">
+    <span class="mono">sessions</span>
+    <div class="split">
+      <div id="resSessions"></div>
+      <div class="player">
+        <div class="screen"><div class="mock"><div class="nav"><i></i><i></i><i></i><i></i></div><div class="hero"></div><div class="cta"></div></div><div class="cursor" id="resCursor"></div><div class="mic">mic on</div></div>
+        <div class="timeline" id="resTimeline"></div>
+        <div class="notes" id="resNotes"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <span class="mono">what they said</span>
+    <div class="quotes" id="resQuotes"></div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Study config (stored in the URL hash so links are shareable, no backend needed) ----------
+  const DEFAULT_STUDY = {
+    name: "",
+    url: "",
+    intro: "",
+    recScreen: true,
+    recMic: true,
+    tasks: [
+      { title: "Explore the homepage", desc: "Take a minute to look around. What do you think this product does?" },
+      { title: "Find pricing", desc: "Find out how much the product costs." }
+    ]
+  };
+
+  const encode = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj))))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const decode = (s) => {
+    s = s.replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    return JSON.parse(decodeURIComponent(escape(atob(s))));
+  };
+
+  function readHash() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const mode = params.get("mode") || "setup";
+    let study = null;
+    if (params.get("s")) { try { study = decode(params.get("s")); } catch (e) { study = null; } }
+    return { mode, study };
+  }
+
+  let draft = null;
+  function loadDraft() {
+    const { study } = readHash();
+    if (study) return study;
+    try { const saved = localStorage.getItem("utm-draft"); if (saved) return JSON.parse(saved); } catch (e) {}
+    return structuredClone(DEFAULT_STUDY);
+  }
+  function saveDraft() { try { localStorage.setItem("utm-draft", JSON.stringify(draft)); } catch (e) {} }
+
+  // Turn Figma links into embeds; leave everything else alone.
+  function toEmbedUrl(raw) {
+    if (!raw) return "";
+    let url = raw.trim();
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    try {
+      const u = new URL(url);
+      if (/(^|\.)figma\.com$/.test(u.hostname) && !u.pathname.startsWith("/embed")) {
+        return "https://www.figma.com/embed?embed_host=share&url=" + encodeURIComponent(url);
+      }
+    } catch (e) {}
+    return url;
+  }
+
+  function show(id) {
+    ["setup", "intro-screen", "session", "done-screen", "results"].forEach((s) => $(s).classList.toggle("hidden", s !== id));
+  }
+
+  // ======================= SETUP =======================
+  function renderSetup() {
+    show("setup");
+    $("studyName").value = draft.name;
+    $("studyUrl").value = draft.url;
+    $("intro").value = draft.intro;
+    $("recScreen").checked = draft.recScreen;
+    $("recMic").checked = draft.recMic;
+    renderTasks();
+    updateUrlHint();
+  }
+
+  function renderTasks() {
+    const list = $("taskList");
+    list.innerHTML = "";
+    draft.tasks.forEach((t, i) => {
+      const row = document.createElement("div");
+      row.className = "task-row";
+      row.innerHTML = `
+        <div class="task-num">${i + 1}</div>
+        <div>
+          <input type="text" placeholder="Task title, e.g. Sign up for a free trial">
+          <textarea placeholder="Instructions shown to the participant"></textarea>
+        </div>
+        <button class="btn ghost" title="Remove task">✕</button>`;
+      const [title, desc] = [row.querySelector("input"), row.querySelector("textarea")];
+      title.value = t.title; desc.value = t.desc;
+      title.addEventListener("input", () => { t.title = title.value; saveDraft(); });
+      desc.addEventListener("input", () => { t.desc = desc.value; saveDraft(); });
+      row.querySelector("button").addEventListener("click", () => {
+        draft.tasks.splice(i, 1); saveDraft(); renderTasks();
+      });
+      list.appendChild(row);
+    });
+  }
+
+  function updateUrlHint() {
+    const isFigma = /figma\.com/i.test($("studyUrl").value);
+    $("urlHint").textContent = isFigma
+      ? "✓ Figma link detected. It will open as an embedded, clickable prototype. Make sure the file's share setting allows anyone with the link to view."
+      : "Figma links are turned into an embeddable view automatically. Some websites block being shown inside other pages. If yours shows up blank, use a prototype link or a site you control.";
+  }
+
+  function bindSetup() {
+    $("studyName").addEventListener("input", (e) => { draft.name = e.target.value; saveDraft(); });
+    $("studyUrl").addEventListener("input", (e) => { draft.url = e.target.value; saveDraft(); updateUrlHint(); });
+    $("intro").addEventListener("input", (e) => { draft.intro = e.target.value; saveDraft(); });
+    $("recScreen").addEventListener("change", (e) => { draft.recScreen = e.target.checked; saveDraft(); });
+    $("recMic").addEventListener("change", (e) => { draft.recMic = e.target.checked; saveDraft(); });
+    $("addTask").addEventListener("click", () => {
+      draft.tasks.push({ title: "", desc: "" }); saveDraft(); renderTasks();
+      const inputs = $("taskList").querySelectorAll(".task-row input"); inputs[inputs.length - 1].focus();
+    });
+    $("resetBtn").addEventListener("click", () => {
+      if (!confirm("Clear this study and start a new one?")) return;
+      draft = structuredClone(DEFAULT_STUDY); draft.tasks = [{ title: "", desc: "" }];
+      saveDraft(); history.replaceState(null, "", location.pathname); renderSetup(); $("shareBox").classList.add("hidden");
+    });
+    $("previewBtn").addEventListener("click", () => {
+      if (!validate()) return;
+      location.hash = "mode=test&preview=1&s=" + encode(cleanStudy());
+    });
+    $("shareBtn").addEventListener("click", () => {
+      if (!validate()) return;
+      const link = location.href.split("#")[0] + "#mode=test&s=" + encode(cleanStudy());
+      $("shareUrl").value = link; $("shareBox").classList.remove("hidden"); $("shareUrl").select();
+    });
+    $("copyBtn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("shareUrl").value); } catch (e) { $("shareUrl").select(); document.execCommand("copy"); }
+      $("copyBtn").textContent = "Copied!"; setTimeout(() => ($("copyBtn").textContent = "Copy"), 1500);
+    });
+  }
+
+  function cleanStudy() {
+    return { ...draft, tasks: draft.tasks.filter((t) => t.title.trim() || t.desc.trim()) };
+  }
+  function validate() {
+    if (!draft.url.trim()) { alert("Add the link participants should test."); $("studyUrl").focus(); return false; }
+    if (!cleanStudy().tasks.length) { alert("Add at least one task."); return false; }
+    return true;
+  }
+
+  // ======================= PARTICIPANT =======================
+  let study, isPreview;
+  let displayStream = null, micStream = null, recorder = null, chunks = [], audioCtx = null;
+  let recordingBlob = null;
+  let taskIndex = 0, sessionStart = 0, taskStart = 0, timerId = null;
+  const results = [];
+
+  function renderIntro() {
+    show("intro-screen");
+    $("introStudyName").textContent = study.name || "User test";
+    $("introText").textContent = study.intro ||
+      "Thanks for helping! You'll be shown a design and asked to complete a few short tasks. There are no wrong answers. We're testing the design, not you.";
+    const items = [`${study.tasks.length} short task${study.tasks.length === 1 ? "" : "s"}`];
+    if (study.recScreen) items.push("We'll ask to share your screen. Choose <b>this tab</b> when asked.");
+    if (study.recMic) items.push("We'll ask for your microphone so you can think out loud.");
+    items.push("The recording stays on your device until you choose to send it.");
+    $("introChecklist").innerHTML = items.map((i) => `<li>${i}</li>`).join("");
+    $("startError").classList.add("hidden");
+  }
+
+  async function startSession() {
+    const btn = $("startBtn");
+    btn.disabled = true; btn.textContent = "Getting ready…";
+    $("startError").classList.add("hidden");
+    try {
+      if (study.recScreen || study.recMic) await startRecording();
+    } catch (err) {
+      stopStreams();
+      btn.disabled = false; btn.textContent = "start the test";
+      const msg = err && err.name === "NotAllowedError"
+        ? "Permission was denied. To take part, allow screen sharing and microphone access, then try again."
+        : "Couldn't start recording: " + (err && err.message ? err.message : err);
+      $("startError").textContent = msg; $("startError").classList.remove("hidden");
+      return;
+    }
+    btn.disabled = false; btn.textContent = "start the test";
+
+    show("session");
+    $("frame").src = toEmbedUrl(study.url);
+    const recording = !!recorder;
+    $("recBadge").classList.toggle("off", !recording);
+    $("recLabel").textContent = recording ? "Recording" : "Not recording";
+    $("thinkHint").classList.toggle("hidden", !study.recMic);
+    sessionStart = Date.now();
+    timerId = setInterval(tick, 500); tick();
+    taskIndex = 0; results.length = 0;
+    showTask();
+  }
+
+  async function startRecording() {
+    const tracks = [];
+    let videoTrack = null;
+    if (study.recScreen) {
+      displayStream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 30 },
+        audio: true,
+        preferCurrentTab: true,
+        selfBrowserSurface: "include",
+        surfaceSwitching: "include"
+      });
+      videoTrack = displayStream.getVideoTracks()[0];
+      tracks.push(videoTrack);
+      // If the participant stops sharing from the browser bar, end the test cleanly.
+      videoTrack.addEventListener("ended", () => { if (!$("session").classList.contains("hidden")) finish(); });
+    }
+    if (study.recMic) {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    }
+
+    // Mix mic + tab audio into one track (MediaRecorder only records one audio track).
+    const audioSources = [];
+    if (micStream) audioSources.push(micStream);
+    if (displayStream && displayStream.getAudioTracks().length) audioSources.push(displayStream);
+    if (audioSources.length) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const dest = audioCtx.createMediaStreamDestination();
+      audioSources.forEach((s) => audioCtx.createMediaStreamSource(s).connect(dest));
+      tracks.push(dest.stream.getAudioTracks()[0]);
+    }
+
+    const combined = new MediaStream(tracks);
+    const types = videoTrack
+      ? ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]
+      : ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+    const mimeType = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+    recorder = new MediaRecorder(combined, mimeType ? { mimeType } : undefined);
+    chunks = [];
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.start(1000);
+  }
+
+  function stopStreams() {
+    [displayStream, micStream].forEach((s) => s && s.getTracks().forEach((t) => t.stop()));
+    displayStream = micStream = null;
+    if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+  }
+
+  function stopRecording() {
+    return new Promise((resolve) => {
+      if (!recorder || recorder.state === "inactive") { stopStreams(); resolve(null); return; }
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+        stopStreams(); resolve(blob);
+      };
+      recorder.stop();
+    });
+  }
+
+  const fmt = (ms) => {
+    const s = Math.floor(ms / 1000);
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  };
+  function tick() { $("timer").textContent = fmt(Date.now() - sessionStart); }
+
+  function showTask() {
+    const t = study.tasks[taskIndex];
+    $("taskCounter").textContent = `Task ${taskIndex + 1} of ${study.tasks.length}`;
+    $("taskTitle").textContent = t.title || `Task ${taskIndex + 1}`;
+    $("taskDesc").textContent = t.desc || "";
+    $("progressBar").style.width = (taskIndex / study.tasks.length) * 100 + "%";
+    $("doneBtn").textContent = taskIndex === study.tasks.length - 1 ? "Finish" : "I'm done";
+    $("taskPanel").classList.remove("collapsed"); $("collapseBtn").textContent = "–";
+    taskStart = Date.now();
+  }
+
+  function recordTask(outcome) {
+    const t = study.tasks[taskIndex];
+    results.push({
+      task: t.title || `Task ${taskIndex + 1}`,
+      outcome,
+      startedAt: fmt(taskStart - sessionStart),
+      durationSec: Math.round((Date.now() - taskStart) / 1000)
+    });
+    if (taskIndex < study.tasks.length - 1) { taskIndex++; showTask(); }
+    else finish();
+  }
+
+  let finishing = false;
+  async function finish() {
+    if (finishing) return; finishing = true;
+    clearInterval(timerId);
+    $("progressBar").style.width = "100%";
+    recordingBlob = await stopRecording();
+    recorder = null;
+    $("frame").src = "about:blank";
+    renderDone();
+    finishing = false;
+  }
+
+  function renderDone() {
+    show("done-screen");
+    $("doneStudyName").textContent = study.name || "User test";
+    const rows = results.map((r) =>
+      `<tr><td>${escapeHtml(r.task)}</td><td><span class="pill ${r.outcome}">${r.outcome}</span></td><td class="muted" style="text-align:right">${r.durationSec}s</td></tr>`);
+    const unfinished = study.tasks.length - results.length;
+    if (unfinished > 0) rows.push(`<tr><td class="muted" colspan="3">${unfinished} task(s) not reached</td></tr>`);
+    $("resultsTable").innerHTML = rows.join("");
+
+    if (recordingBlob && recordingBlob.size) {
+      const url = URL.createObjectURL(recordingBlob);
+      const v = $("playback"); v.src = url; v.classList.remove("hidden");
+      $("dlVideo").classList.remove("hidden");
+      $("dlVideo").onclick = () => download(url, fileBase() + (recordingBlob.type.includes("mp4") ? ".mp4" : ".webm"));
+    } else {
+      $("playback").classList.add("hidden"); $("dlVideo").classList.add("hidden");
+    }
+    $("dlJson").onclick = () => {
+      const data = {
+        study: study.name, url: study.url, completedAt: new Date().toISOString(),
+        totalDurationSec: Math.round((Date.now() - sessionStart) / 1000), tasks: results
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      download(URL.createObjectURL(blob), fileBase() + ".json");
+    };
+    $("backToSetup").classList.toggle("hidden", !isPreview);
+  }
+
+  function fileBase() {
+    const slug = (study.name || "user-test").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return `${slug || "user-test"}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}`;
+  }
+  function download(url, name) { const a = document.createElement("a"); a.href = url; a.download = name; a.click(); }
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+  function bindSession() {
+    $("startBtn").addEventListener("click", startSession);
+    $("doneBtn").addEventListener("click", () => recordTask("done"));
+    $("skipBtn").addEventListener("click", () => recordTask("skipped"));
+    $("endBtn").addEventListener("click", () => { if (confirm("End the test now?")) finish(); });
+    $("collapseBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const p = $("taskPanel"); p.classList.toggle("collapsed");
+      $("collapseBtn").textContent = p.classList.contains("collapsed") ? "+" : "–";
+    });
+    $("backToSetup").addEventListener("click", () => { location.hash = "mode=setup&s=" + encode(study); });
+
+    // Drag the task panel out of the way.
+    const panel = $("taskPanel"), head = $("panelHead");
+    let drag = null;
+    head.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      const r = panel.getBoundingClientRect();
+      drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+      head.setPointerCapture(e.pointerId);
+      $("frame").style.pointerEvents = "none";
+    });
+    head.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const stage = panel.parentElement.getBoundingClientRect();
+      const x = Math.min(Math.max(0, e.clientX - stage.left - drag.dx), stage.width - panel.offsetWidth);
+      const y = Math.min(Math.max(0, e.clientY - stage.top - drag.dy), stage.height - 40);
+      Object.assign(panel.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" });
+    });
+    head.addEventListener("pointerup", () => { drag = null; $("frame").style.pointerEvents = ""; });
+  }
+
+
+  // ======================= SAMPLE RESULTS =======================
+  const SAMPLE = {
+    stats: [
+      { label: "participants", value: "8", note: "over 2 days", hi: false },
+      { label: "overall task success", value: "78%", note: "25 of 32 tasks completed", hi: true },
+      { label: "avg session length", value: "6:42", note: "min 4:10 · max 9:55", hi: false },
+      { label: "hours of recording", value: "0.9", note: "screen + voice", hi: false }
+    ],
+    tasks: [
+      { name: "Explore the homepage", sub: "what does this product do?", done: 8, skip: 0, avg: "1:05" },
+      { name: "Find pricing", sub: "find out how much it costs", done: 7, skip: 1, avg: "0:48" },
+      { name: "Start a free trial", sub: "sign up with your email", done: 5, skip: 3, avg: "2:31" },
+      { name: "Cancel the subscription", sub: "find where to cancel", done: 5, skip: 3, avg: "1:58" }
+    ],
+    sessions: [
+      { who: "Participant 1", meta: "Chrome · Mac · 7:12", res: ["s","s","s","k"],
+        segs: [18, 12, 42, 28],
+        notes: [
+          { t: "0:24", tag: "win", text: "Understood the product right away from the headline." },
+          { t: "1:40", tag: "win", text: "Found pricing in the top nav within seconds." },
+          { t: "3:05", tag: "pain", text: "Hesitated at the credit-card field: \"why do you need my card for a free trial?\"" },
+          { t: "5:50", tag: "pain", text: "Looked in Settings, then Billing, then gave up looking for Cancel." }
+        ] },
+      { who: "Participant 2", meta: "Edge · Windows · 5:31", res: ["s","s","k","s"],
+        segs: [20, 15, 35, 30],
+        notes: [
+          { t: "0:15", tag: "idea", text: "Wanted to see a demo video before reading anything." },
+          { t: "2:10", tag: "pain", text: "Sign-up button blended in; scrolled past it twice." },
+          { t: "4:20", tag: "win", text: "Found Cancel quickly via the account menu." }
+        ] },
+      { who: "Participant 3", meta: "Chrome · Mac · 9:55", res: ["s","k","k","s"],
+        segs: [14, 22, 40, 24],
+        notes: [
+          { t: "0:50", tag: "pain", text: "Read \"Plans\" as a roadmap, not pricing." },
+          { t: "3:30", tag: "pain", text: "Password rules only shown after a failed attempt." },
+          { t: "7:45", tag: "win", text: "\"Oh nice, it asks why I'm leaving, that's fair.\"" }
+        ] },
+      { who: "Participant 4", meta: "Chrome · Windows · 4:10", res: ["s","s","s","s"],
+        segs: [22, 14, 34, 30],
+        notes: [
+          { t: "0:30", tag: "win", text: "Breezed through every task, no hesitation." },
+          { t: "2:55", tag: "idea", text: "Suggested Google sign-in to skip the form." }
+        ] }
+    ],
+    quotes: [
+      { text: "Why do you need my card if it's a free trial? That makes me nervous.", who: "participant 1 · start a free trial", c: "o" },
+      { text: "Okay, the headline tells me exactly what this is. I like that.", who: "participant 6 · explore the homepage", c: "g" },
+      { text: "I'd expect cancel to be under billing, not hidden in settings.", who: "participant 3 · cancel the subscription", c: "n" }
+    ]
+  };
+
+  const TASK_SHORT = ["explore", "pricing", "trial", "cancel"];
+  function renderResults() {
+    show("results");
+    window.scrollTo(0, 0);
+    $("resStats").innerHTML = SAMPLE.stats.map((x) =>
+      `<div class="stat${x.hi ? " hi" : ""}"><span class="mono">${x.label}</span><div class="big">${x.value}</div><span class="mono">${x.note}</span></div>`).join("");
+    $("resTasks").innerHTML = SAMPLE.tasks.map((t) => {
+      const total = t.done + t.skip, pd = Math.round((t.done / total) * 100);
+      return `<div class="trow"><div class="name">${t.name}<small>${t.sub}</small></div>
+        <div class="bar"><span class="s" style="width:${pd}%">${t.done}/${total} · ${pd}%</span>${t.skip ? `<span class="k" style="width:${100 - pd}%">${t.skip}</span>` : ""}</div>
+        <div class="time">${t.avg}</div></div>`;
+    }).join("");
+    $("resSessions").innerHTML = SAMPLE.sessions.map((x, i) =>
+      `<button class="sess" data-i="${i}"><b>${x.who}</b><span class="mono">${x.res.filter((r) => r === "s").length}/4 done</span>
+        <span class="mono" style="grid-column:1/-1">${x.meta}</span>
+        <span class="dots">${x.res.map((r) => `<i class="${r}"></i>`).join("")}</span></button>`).join("") +
+      `<div class="mono" style="padding:8px 4px">+ 4 more sessions</div>`;
+    $("resSessions").querySelectorAll(".sess").forEach((b) => b.addEventListener("click", () => pickSession(+b.dataset.i)));
+    $("resQuotes").innerHTML = SAMPLE.quotes.map((q) =>
+      `<div class="quote ${q.c}">"${q.text}"<span class="mono">${q.who}</span></div>`).join("");
+    pickSession(0);
+  }
+
+  function pickSession(i) {
+    const x = SAMPLE.sessions[i];
+    $("resSessions").querySelectorAll(".sess").forEach((b) => b.classList.toggle("active", +b.dataset.i === i));
+    $("resTimeline").innerHTML = x.segs.map((w, j) =>
+      `<div class="${x.res[j]}" style="width:${w}%" data-p="${x.segs.slice(0, j).reduce((a, b) => a + b, 0)}">${TASK_SHORT[j]}</div>`).join("") + `<span class="head" id="resHead"></span>`;
+    $("resNotes").innerHTML = x.notes.map((n, j) =>
+      `<div class="note" data-j="${j}"><span class="t">${n.t}</span><span>${escapeHtml(n.text)}<span class="tag ${n.tag}">${n.tag}</span></span></div>`).join("");
+    const seek = (pct) => {
+      $("resHead").style.left = pct + "%";
+      $("resCursor").style.left = 15 + ((pct * 7) % 70) + "%";
+      $("resCursor").style.top = 20 + ((pct * 3) % 60) + "%";
+    };
+    $("resTimeline").querySelectorAll("div").forEach((d) => d.addEventListener("click", () => seek(+d.dataset.p + 2)));
+    const total = x.notes.length;
+    $("resNotes").querySelectorAll(".note").forEach((n) => n.addEventListener("click", () => seek(((+n.dataset.j + 0.5) / total) * 100)));
+    seek(0);
+  }
+
+  // ======================= ROUTER =======================
+  function route() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const { mode, study: fromHash } = readHash();
+    if (mode === "results") { renderResults(); return; }
+    if (mode === "test" && fromHash) {
+      study = fromHash; isPreview = params.get("preview") === "1";
+      renderIntro();
+    } else {
+      draft = fromHash || loadDraft();
+      if (fromHash) saveDraft();
+      renderSetup();
+    }
+  }
+
+  draft = loadDraft();
+  bindSetup(); bindSession();
+  $("sampleBtn").addEventListener("click", () => { location.hash = "mode=results"; });
+  $("resBack").addEventListener("click", () => { location.hash = ""; });
+  window.addEventListener("hashchange", () => {
+    if (!$("session").classList.contains("hidden")) return; // don't interrupt a live session
+    route();
+  });
+  route();
+})();
+</script>
+</body>
+</html>
